@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consultant Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.18/mammoth.browser.min.js"></script>
+    <style>
+        /* --- Global Styles & Variables --- */
+:root {
+    --primary-color: #4a69bd;
+    --secondary-color: #1dd1a1;
+    --background-color: #f5f6fa;
+    --sidebar-bg: #ffffff;
+    --header-bg: #ffffff;
+    --text-color: #333;
+    --text-light: #777;
+    --border-color: #dfe4ea;
+    --shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+    background-color: var(--background-color);
+    color: var(--text-color);
+}
+
+/* --- Dashboard Layout --- */
+.dashboard-container {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    grid-template-rows: 60px 1fr;
+    grid-template-areas:
+        "sidebar header"
+        "sidebar main";
+    height: 100vh;
+    transition: grid-template-columns 0.3s ease;
+}
+
+.header {
+    grid-area: header;
+    background-color: var(--header-bg);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+}
+.logo {
+    font-size: 1.5rem;
+    color: var(--primary-color);
+    margin-right: 15px;
+}
+.dashboard-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.logout-btn {
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+.logout-btn:hover {
+    background-color: #3c5696;
+}
+
+.menu-toggle {
+    display: none; /* Hidden on desktop */
+    font-size: 1.5rem;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+.sidebar {
+    grid-area: sidebar;
+    background-color: var(--sidebar-bg);
+    padding-top: 20px;
+    border-right: 1px solid var(--border-color);
+    transition: transform 0.3s ease;
+}
+
+.sidebar nav ul {
+    list-style: none;
+}
+
+.sidebar nav ul li a {
+    display: flex;
+    align-items: center;
+    padding: 15px 20px;
+    color: var(--text-light);
+    text-decoration: none;
+    transition: background-color 0.3s, color 0.3s;
+    border-left: 3px solid transparent;
+}
+
+.sidebar nav ul li.active a,
+.sidebar nav ul li a:hover {
+    background-color: var(--background-color);
+    color: var(--primary-color);
+    border-left-color: var(--primary-color);
+}
+
+.main-content {
+    grid-area: main;
+    padding: 20px;
+    overflow-y: auto;
+}
+
+.content-section {
+    display: none;
+}
+.content-section.active {
+    display: block;
+}
+.content-section h2 {
+    margin-bottom: 20px;
+    font-weight: 600;
+}
+
+/* --- Components --- */
+.btn {
+    background-color: var(--primary-color);
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+.btn:hover {
+    background-color: #3c5696;
+}
+.btn-secondary {
+    background-color: #6c757d;
+    color: white;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+
+/* Cards */
+.card-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    text-align: center;
+}
+.card .icon {
+    font-size: 2rem;
+    color: var(--primary-color);
+    margin-bottom: 10px;
+}
+.card h3 {
+    margin-bottom: 5px;
+    font-size: 1rem;
+    color: var(--text-light);
+}
+.card p {
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+/* Chart */
+.chart-container {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+}
+
+/* Tables */
+.table-container {
+    overflow-x: auto;
+    background: white;
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    padding: 15px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+}
+th {
+    background-color: #f8f9fa;
+    font-weight: 600;
+}
+tbody tr:hover {
+    background-color: #f1f3f5;
+}
+
+/* Profile Section */
+.profile-details {
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+}
+.profile-header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+.profile-pic-container {
+    position: relative;
+    margin-right: 20px;
+}
+#profile-pic-preview {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid var(--border-color);
+}
+.change-pic-btn {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.profile-info {
+    flex-grow: 1;
+}
+.profile-info h3 { font-size: 1.5rem; }
+.profile-info p { color: var(--text-light); }
+.skills-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+    margin-bottom: 20px;
+}
+.tag {
+    background-color: var(--secondary-color);
+    color: white;
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 0.9rem;
+}
+
+/* Modal */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+.modal-content {
+    background-color: #fefefe;
+    margin: 15% auto;
+    padding: 20px;
+    border: 1px solid #888;
+    width: 80%;
+    max-width: 500px;
+    border-radius: 8px;
+    position: relative;
+}
+.close-btn {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+/* Forms */
+.settings-form, #edit-profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+.settings-form label, #edit-profile-form label {
+    font-weight: 600;
+}
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"], textarea, select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+}
+.filter-controls {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+/* Notifications */
+.notification-list {
+    list-style: none;
+}
+.notification-list li {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 10px;
+    border-left: 4px solid var(--secondary-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.notification-list li.unread {
+    border-left-color: var(--primary-color);
+    font-weight: bold;
+}
+.notification-list .mark-read-btn {
+    font-size: 0.8em;
+    color: var(--primary-color);
+    cursor: pointer;
+    background: none;
+    border: none;
+}
+
+
+/* --- Responsive Design --- */
+@media (max-width: 992px) {
+    .dashboard-container {
+        grid-template-columns: 70px 1fr;
+    }
+    .sidebar span {
+        display: none;
+    }
+    .sidebar nav ul li a {
+        justify-content: center;
+    }
+    .sidebar nav ul li a i {
+        margin-right: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-container {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "header"
+            "main";
+    }
+    .sidebar {
+        position: fixed;
+        left: 0;
+        top: 60px; /* Below header */
+        height: calc(100vh - 60px);
+        transform: translateX(-100%);
+        z-index: 999;
+        box-shadow: var(--shadow);
+    }
+    .sidebar.open {
+        transform: translateX(0);
+        width: 240px;
+    }
+    .sidebar.open span {
+        display: inline;
+    }
+     .sidebar.open nav ul li a {
+        justify-content: flex-start;
+    }
+     .sidebar.open nav ul li a i {
+        margin-right: 15px;
+    }
+    .menu-toggle {
+        display: block;
+        position: absolute;
+        left: 20px;
+    }
+    .dashboard-title {
+        margin-left: 40px;
+    }
+}
+
+@media (max-width: 480px) {
+    .card-container {
+        grid-template-columns: 1fr;
+    }
+    .profile-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .profile-info {
+        margin-top: 15px;
+    }
+}
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-container">
+        <header class="header">
+            <div class="header-left">
+                <i class="fas fa-briefcase logo"></i>
+                <h1 class="dashboard-title">Consultant Dashboard</h1>
+            </div>
+            <div class="header-right">
+                <button id="logout-btn" class="logout-btn">Logout <i class="fas fa-sign-out-alt"></i></button>
+            </div>
+            <button id="menu-toggle" class="menu-toggle"><i class="fas fa-bars"></i></button>
+        </header>
+
+        <aside class="sidebar">
+            <nav>
+                <ul>
+                    <li class="active"><a href="#" data-section="overview"><i class="fas fa-tachometer-alt"></i><span>Overview</span></a></li>
+                    <li><a href="#" data-section="profile"><i class="fas fa-user"></i><span>Profile</span></a></li>
+                    <li><a href="#" data-section="projects"><i class="fas fa-project-diagram"></i><span>Projects</span></a></li>
+                    <li><a href="#" data-section="my-opportunities"><i class="fas fa-bullseye"></i><span>My Opportunities</span></a></li>
+                    <li><a href="#" data-section="resume-upload"><i class="fas fa-file-alt"></i><span>Resume</span></a></li>
+                    <li><a href="#" data-section="training-recommendations"><i class="fas fa-graduation-cap"></i><span>Training</span></a></li>
+                    <li><a href="#" data-section="notifications"><i class="fas fa-bell"></i><span>Notifications</span></a></li>
+                    <li><a href="#" data-section="tracker"><i class="fas fa-tasks"></i><span>Task Tracker</span></a></li>
+                    <li><a href="#" data-section="attendance"><i class="fas fa-user-clock"></i><span>Attendance</span></a></li>
+                    <li><a href="#" data-section="reports"><i class="fas fa-chart-line"></i><span>Reports</span></a></li>
+                    <li><a href="#" data-section="settings"><i class="fas fa-cog"></i><span>Settings</span></a></li>
+                </ul>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <section id="overview" class="content-section active">
+                <h2>Dashboard Overview</h2>
+                <div class="card-container">
+                    <div class="card">
+                        <i class="fas fa-project-diagram icon"></i>
+                        <h3>Total Projects</h3>
+                        <p id="total-projects">0</p>
+                    </div>
+                    <div class="card">
+                        <i class="fas fa-check-circle icon"></i>
+                        <h3>Skills Matched</h3>
+                        <p id="skills-matched">0%</p>
+                    </div>
+                    <div class="card">
+                        <i class="fas fa-hourglass-half icon"></i>
+                        <h3>Pending Approvals</h3>
+                        <p id="pending-approvals">0</p>
+                    </div>
+                    <div class="card">
+                        <i class="fas fa-bell icon"></i>
+                        <h3>Notifications</h3>
+                        <p id="new-notifications">0</p>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>Skill Match Distribution</h3>
+                    <canvas id="skillChart"></canvas>
+                </div>
+            </section>
+
+            <section id="profile" class="content-section">
+                <h2>My Profile</h2>
+                <div class="profile-details">
+                    <div class="profile-header">
+                        <div class="profile-pic-container">
+                           <img src="data:image/jpeg;base64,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" alt="Profile Picture" id="profile-pic-preview">
+                           <input type="file" id="upload-pic-input" accept="image/*" style="display: none;">
+                           <button class="change-pic-btn" onclick="document.getElementById('upload-pic-input').click();"><i class="fas fa-camera"></i></button>
+                        </div>
+                        <div class="profile-info">
+                            <h3 id="profile-name">Name</h3>
+                            <p id="profile-email">alex@consultant.com</p>
+                            <p id="profile-phone">+1 (555) 123-4567</p>
+                        </div>
+                        <button id="edit-profile-btn" class="btn">Edit Profile</button>
+                    </div>
+                    <div class="profile-body">
+                        <h4>Skills</h4>
+                        <div id="profile-skills" class="skills-tags">
+                            <span class="tag">JavaScript</span>
+                            <span class="tag">React</span>
+                            <span class="tag">Node.js</span>
+                            <span class="tag">Project Management</span>
+                            <span class="tag">Agile</span>
+                        </div>
+                        <h4>Experience</h4>
+                        <p id="profile-experience">10+ years in software development and project leadership.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="projects" class="content-section">
+                <h2>Available Projects</h2>
+                <div class="filter-controls">
+                    <input type="text" id="project-search" placeholder="Search by name or skill...">
+                    <select id="project-filter-status">
+                        <option value="all">All Statuses</option>
+                        <option value="available">Available</option>
+                        <option value="accepted">Accepted</option>
+                    </select>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Project Name</th>
+                                <th>Description</th>
+                                <th>Required Skills</th>
+                                <th>Deadline</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="projects-table-body">
+                            </tbody>
+                    </table>
+                </div>
+                
+                <h3>My Current Projects</h3>
+                <div id="current-projects-list">
+                    </div>
+            </section>
+
+            <section id="my-opportunities" class="content-section">
+                <h2>My Opportunity Pipeline</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Project / Opportunity</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="my-opportunities-table-body">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="resume-upload" class="content-section">
+                <h2>Resume Agent</h2>
+                <form id="resume-form" class="form-container" style="max-width:none;">
+                    <p>Upload your latest resume (PDF or DOCX) to analyze your skills for new opportunities.</p>
+                    <div class="form-group">
+                        <label for="resume-file">Upload Resume</label>
+                        <input type="file" id="resume-file" accept=".pdf,.doc,.docx" required>
+                    </div>
+                    <button type="submit" class="btn" id="analyze-resume-btn">Analyze My Resume</button>
+                </form>
+                
+                <div id="resume-analysis-output" class="output-card" style="margin-top:20px; display:none;">
+                    <h4>AI-Powered Analysis</h4>
+                    <p><strong>Status:</strong> <span id="analysis-status"></span></p>
+                    <p><strong>Extracted Skills:</strong> <span id="analysis-skills"></span></p>
+                </div>
+            </section>
+
+            <section id="training-recommendations" class="content-section">
+                <h2>Training Recommendations</h2>
+                <div id="training-output" class="output-card" style="margin-top:20px;">
+                    <p>You can find personalized training recommendations here once you've applied for a project that requires new skills.</p>
+                </div>
+            </section>
+
+            <section id="notifications" class="content-section">
+                <h2>Notifications</h2>
+                <ul id="notification-list" class="notification-list">
+                    </ul>
+            </section>
+
+            <section id="tracker" class="content-section">
+                <h2>Task Tracker</h2>
+                 <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Task Name</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="task-tracker-body">
+                            </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="attendance" class="content-section">
+                <h2>My Attendance History</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Note</th>
+                            </tr>
+                        </thead>
+                        <tbody id="consultant-attendance-body">
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="reports" class="content-section">
+                <h2>Reports & History</h2>
+                <button id="download-report-btn" class="btn"><i class="fas fa-download"></i> Download Full Report</button>
+                <h3>Completed Projects</h3>
+                 <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Project Name</th>
+                                <th>Completion Date</th>
+                                <th>Success Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reports-history-body">
+                            </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="settings" class="content-section">
+                <h2>Settings</h2>
+                <form id="settings-form" class="settings-form">
+                    <h4>Personal Information</h4>
+                    <label for="setting-name">Name:</label>
+                    <input type="text" id="setting-name" value="Alex Doe">
+                    <label for="setting-email">Email:</label>
+                    <input type="email" id="setting-email" value="alex.doe@consultant.com">
+                    
+                    <h4>Change Password</h4>
+                    <label for="setting-current-password">Current Password:</label>
+                    <input type="password" id="setting-current-password">
+                    <label for="setting-new-password">New Password:</label>
+                    <input type="password" id="setting-new-password">
+
+                    <h4>Notification Preferences</h4>
+                    <label>
+                        <input type="checkbox" id="email-notif" checked> Email me for new project matches
+                    </label>
+                    <label>
+                        <input type="checkbox" id="push-notif"> Enable push notifications
+                    </label>
+                    <button type="submit" class="btn">Save Changes</button>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <div id="edit-profile-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn">&times;</span>
+            <h2>Edit Profile</h2>
+            <form id="edit-profile-form">
+                <label for="modal-name">Name:</label>
+                <input type="text" id="modal-name" value="Alex Doe">
+                <label for="modal-email">Email:</label>
+                <input type="email" id="modal-email" value="alex.doe@consultant.com">
+                <label for="modal-phone">Phone:</label>
+                <input type="tel" id="modal-phone" value="+1 (555) 123-4567">
+                <label for="modal-experience">Experience:</label>
+                <textarea id="modal-experience" rows="4">10+ years in software development and project leadership.</textarea>
+                <button type="submit" class="btn">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <script>document.addEventListener('DOMContentLoaded', () => {
+        // --- STATE & CONFIG ---
+        // 🚨 IMPORTANT: REPLACE WITH YOUR KEY. DO NOT COMMIT THIS TO A PUBLIC REPO.
+        const API_KEY = "AIzaSyDmILNYpUfqSIi1T_Q0ur-fwyf39NKaJeo";
+        
+        let consultantProfile = JSON.parse(localStorage.getItem('consultantProfile')) || {
+            name: 'Alex Doe',
+            email: 'alex@consultant.com',
+            phone: '+1 (555) 123-4567',
+            skills: [],
+            experience: 'No experience added yet.',
+            analysis: null
+        };
+        
+        // Load user name from local storage if available
+        const currentUserEmail = localStorage.getItem('currentUserEmail');
+        const consultantUsers = JSON.parse(localStorage.getItem('consultantUsers')) || {};
+        if (currentUserEmail && consultantUsers[currentUserEmail]) {
+            consultantProfile.name = consultantUsers[currentUserEmail].name;
+            consultantProfile.email = currentUserEmail;
+        }
+
+
+        // --- Element Selections ---
+        const sidebarLinks = document.querySelectorAll('.sidebar nav a');
+        const contentSections = document.querySelectorAll('.content-section');
+        const menuToggle = document.getElementById('menu-toggle');
+        const sidebar = document.querySelector('.sidebar');
+        
+        const editProfileBtn = document.getElementById('edit-profile-btn');
+        const editProfileModal = document.getElementById('edit-profile-modal');
+        const closeModalBtn = document.querySelector('.modal .close-btn');
+
+        const resumeForm = document.getElementById('resume-form');
+        const projectsTableBody = document.getElementById('projects-table-body');
+        const trainingOutput = document.getElementById('training-output');
+        const analysisOutput = document.getElementById('resume-analysis-output');
+        const analyzeResumeBtn = document.getElementById('analyze-resume-btn');
+        
+        const profileName = document.getElementById('profile-name');
+        const profileEmail = document.getElementById('profile-email');
+        const profilePhone = document.getElementById('profile-phone');
+        const profileSkills = document.getElementById('profile-skills');
+        const profileExperience = document.getElementById('profile-experience');
+        const taskTrackerBody = document.getElementById('task-tracker-body');
+        const notificationList = document.getElementById('notification-list');
+        const consultantAttendanceBody = document.getElementById('consultant-attendance-body');
+        // MY OPPORTUNITIES ELEMENT SELECTION ADDED HERE
+        const myOpportunitiesTableBody = document.getElementById('my-opportunities-table-body');
+
+
+        // --- HELPER FUNCTIONS ---
+        const saveData = () => {
+            localStorage.setItem('consultantProfile', JSON.stringify(consultantProfile));
+        };
+        
+        // This function is required to read text from uploaded files (PDF/DOCX)
+        const getTextFromFile = async (file) => {
+            const reader = new FileReader();
+            return new Promise((resolve, reject) => {
+                reader.onload = async (event) => {
+                    try {
+                        const arrayBuffer = event.target.result;
+                        if (file.type === "application/pdf") {
+                            pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js`;
+                            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                            let text = '';
+                            for (let i = 1; i <= pdf.numPages; i++) {
+                                const page = await pdf.getPage(i);
+                                const content = await page.getTextContent();
+                                text += content.items.map(item => item.str).join(' ');
+                            }
+                            resolve(text);
+                        } else if (file.type.includes("document")) {
+                            const result = await mammoth.extractRawText({ arrayBuffer });
+                            resolve(result.value);
+                        } else {
+                            reject(new Error("Unsupported file type. Please upload PDF or DOCX."));
+                        }
+                    } catch (error) { reject(error); }
+                };
+                reader.onerror = error => reject(error);
+                reader.readAsArrayBuffer(file);
+            });
+        };
+        
+        /**
+         * Hides all content sections and shows the one with the specified ID.
+         */
+        function showSection(sectionId) {
+            contentSections.forEach(section => {
+                section.classList.remove('active');
+            });
+            sidebarLinks.forEach(link => {
+                link.parentElement.classList.remove('active');
+            });
+            const targetSection = document.getElementById(sectionId);
+            if (targetSection) {
+                targetSection.classList.add('active');
+            }
+            const targetLink = document.querySelector(`.sidebar a[data-section="${sectionId}"]`);
+            if (targetLink) {
+                targetLink.parentElement.classList.add('active');
+            }
+        }
+        
+        /**
+         * Renders the consultant's profile details.
+         */
+        function renderProfile() {
+            profileName.textContent = consultantProfile.name;
+            profileEmail.textContent = consultantProfile.email;
+            profilePhone.textContent = consultantProfile.phone;
+            profileExperience.textContent = consultantProfile.experience;
+            profileSkills.innerHTML = consultantProfile.skills.map(skill => `<span class="tag">${skill}</span>`).join('');
+            
+            // Populate modal form fields with current profile data
+            document.getElementById('modal-name').value = consultantProfile.name;
+            document.getElementById('modal-email').value = consultantProfile.email;
+            document.getElementById('modal-phone').value = consultantProfile.phone;
+            document.getElementById('modal-experience').value = consultantProfile.experience;
+        }
+
+        function renderConsultantAttendance() {
+            const allEmployees = JSON.parse(localStorage.getItem('employees')) || [];
+            const attendanceRecords = JSON.parse(localStorage.getItem('attendanceRecords')) || [];
+
+            // Find the employee ID using the consultant's email
+            const currentUser = allEmployees.find(emp => emp.email === consultantProfile.email);
+            if (!currentUser) {
+                consultantAttendanceBody.innerHTML = `<tr><td colspan="3" style="text-align:center;">Could not find your employee profile.</td></tr>`;
+                return;
+            }
+            
+            const myAttendance = attendanceRecords.filter(record => record.id === currentUser.id);
+            
+            consultantAttendanceBody.innerHTML = ''; // Clear previous records
+            if (myAttendance.length === 0) {
+                consultantAttendanceBody.innerHTML = `<tr><td colspan="3" style="text-align:center;">You have no attendance records.</td></tr>`;
+            } else {
+                // Sort by date descending
+                myAttendance.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+                myAttendance.forEach(record => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${record.date}</td>
+                        <td>${record.status}</td>
+                        <td>${record.note || 'N/A'}</td>
+                    `;
+                    consultantAttendanceBody.appendChild(row);
+                });
+            }
+        }
+        
+        // MY OPPORTUNITIES RENDER FUNCTION ADDED HERE
+        function renderMyOpportunities() {
+            const allEmployees = JSON.parse(localStorage.getItem('employees')) || [];
+            const currentUser = allEmployees.find(emp => emp.email === consultantProfile.email);
+            
+            myOpportunitiesTableBody.innerHTML = '';
+            if (!currentUser) {
+                myOpportunitiesTableBody.innerHTML = `<tr><td colspan="2" style="text-align:center;">Could not find your employee profile to track opportunities.</td></tr>`;
+                return;
+            }
+
+            let myOpportunities = [];
+
+            // 1. Check if shortlisted
+            const shortlisted = JSON.parse(localStorage.getItem('shortlisted')) || [];
+            if (shortlisted.some(emp => emp.id === currentUser.id)) {
+                myOpportunities.push({ opportunity: "General Talent Pool", status: "Shortlisted" });
+            }
+
+            // 2. Check for pending applications
+            const pendingApplications = JSON.parse(localStorage.getItem('pendingApplications')) || [];
+            const myApplications = pendingApplications.filter(app => app.consultantEmail === consultantProfile.email);
+            myApplications.forEach(app => {
+                myOpportunities.push({ opportunity: app.projectTitle, status: "Application Pending" });
+            });
+
+            // 3. Check for assigned projects
+            const assignedProjects = JSON.parse(localStorage.getItem('consultantProjects')) || {};
+            if (assignedProjects[consultantProfile.email]) {
+                assignedProjects[consultantProfile.email].forEach(proj => {
+                    myOpportunities.push({ opportunity: proj.projectTitle, status: "Assigned" });
+                });
+            }
+
+            if (myOpportunities.length === 0) {
+                myOpportunitiesTableBody.innerHTML = `<tr><td colspan="2" style="text-align:center;">No opportunities found in the pipeline.</td></tr>`;
+            } else {
+                myOpportunities.forEach(opp => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `<td>${opp.opportunity}</td><td>${opp.status}</td>`;
+                    myOpportunitiesTableBody.appendChild(row);
+                });
+            }
+        }
+
+
+        // --- AI AGENT FUNCTIONS ---
+        const analyzeResumeWithGemini = async (resumeText) => {
+            if (API_KEY === "YOUR_API_KEY_HERE") {
+                console.warn("Using mock AI response for resume. Add API key for real-world functionality.");
+                return {
+                    summary: "This is a mock summary from the AI.",
+                    extractedSkills: ["Python", "JavaScript", "React", "Node.js"],
+                    estimatedExperience: "5-7 years"
+                };
+            }
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`;
+            const prompt = `Analyze the following resume text and provide the output strictly in JSON format. The JSON object should have these exact keys: "summary", "extractedSkills" (an array of strings), "estimatedExperience". Resume Text: --- ${resumeText} ---`;
+            
+            const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+            if (!response.ok) { const errorData = await response.json(); throw new Error(`Gemini API Error: ${errorData.error.message}`); }
+            const data = await response.json();
+            const rawJsonText = data.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, '').trim();
+            return JSON.parse(rawJsonText);
+        };
+        
+        const getAiRequiredSkills = async (description) => {
+            if (API_KEY === "YOUR_API_KEY_HERE") {
+                 // Enhanced mock response based on keywords in the description
+                if (description.includes("Doctor")) {
+                    return ["React", "Node.js", "UI/UX Design", "Database Management"];
+                } else if (description.includes("Financial")) {
+                    return ["Python", "Data Science", "Machine Learning"];
+                } else {
+                    return ["React", "Node.js", "Agile", "DevOps"];
+                }
+            }
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`;
+            const prompt = `You are an expert at extracting job requirements. Analyze this job description and return only the required skills as a JSON array of strings. Do not include any other text. Job Description: ${description}`;
+            
+            const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+            if (!response.ok) { const errorData = await response.json(); throw new Error(`Gemini API Error: ${errorData.error.message}`); }
+            const data = await response.json();
+            const rawJsonText = data.candidates[0].content.parts[0].text.replace(/```json/g, '').replace(/```/g, '').trim();
+            return JSON.parse(rawJsonText);
+        };
+        
+        const getAiTrainingRecommendations = async (missingSkills) => {
+            if (API_KEY === "YOUR_API_KEY_HERE") {
+                console.warn("Using mock AI response for training. Add API key for real-world functionality.");
+                const recommendations = missingSkills.map(skill => {
+                    const videoLink = `https://www.youtube.com/results?search_query=learn+${skill.replace(/\s/g, '+')}+tutorial`;
+                    return `- ${skill}: <a href="${videoLink}" target="_blank">Watch video on YouTube</a>`;
+                }).join('\n');
+                return `Here are some personalized training recommendations to help you bridge your skill gaps:\n\n${recommendations}`;
+            }
+            // For the real API call, the prompt should be more specific
+            const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`;
+            const prompt = `Based on the following missing skills: "${missingSkills.join(', ')}", provide a professional list of training recommendations or resources. For each skill, provide a single, relevant YouTube video search link. Format the output as a simple text list with a link for each item.`;
+            
+            const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+            if (!response.ok) { const errorData = await response.json(); throw new Error(`Gemini API Error: ${errorData.error.message}`); }
+            const data = await response.json();
+            return data.candidates[0].content.parts[0].text.trim();
+        };
+
+
+        // --- INITIAL SETUP ---
+        showSection('overview');
+        renderProfile();
+        initializeChart();
+        populateData(); // Populate initial mock data
+        
+        // --- DYNAMIC DATA POPULATION & EVENT HANDLERS ---
+        
+        // Sidebar navigation
+        sidebarLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const sectionId = link.getAttribute('data-section');
+                showSection(sectionId);
+                
+                if (sectionId === 'attendance') {
+                    renderConsultantAttendance();
+                }
+                // MY OPPORTUNITIES CLICK HANDLER ADDED HERE
+                if (sectionId === 'my-opportunities') {
+                    renderMyOpportunities();
+                }
+
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.remove('open');
+                }
+            });
+        });
+
+        // Resume Upload
+        resumeForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const resumeFile = document.getElementById('resume-file').files[0];
+            if (!resumeFile) {
+                alert("Please upload a resume file.");
+                return;
+            }
+            analyzeResumeBtn.disabled = true;
+            analyzeResumeBtn.textContent = 'Analyzing...';
+            analysisOutput.style.display = 'none';
+
+            try {
+                const resumeText = await getTextFromFile(resumeFile);
+                const analysisResult = await analyzeResumeWithGemini(resumeText);
+                
+                consultantProfile.skills = analysisResult.extractedSkills;
+                consultantProfile.experience = analysisResult.estimatedExperience;
+                consultantProfile.analysis = analysisResult;
+                saveData();
+                
+                document.getElementById('analysis-status').textContent = 'Analysis Complete!';
+                document.getElementById('analysis-skills').textContent = consultantProfile.skills.join(', ');
+                analysisOutput.style.display = 'block';
+
+                renderProfile();
+                populateData(); 
+                alert('Resume analyzed successfully! Your profile has been updated.');
+
+            } catch (error) {
+                console.error("Resume analysis failed:", error);
+                alert(`An error occurred during resume analysis: ${error.message}`);
+            } finally {
+                analyzeResumeBtn.disabled = false;
+                analyzeResumeBtn.textContent = 'Analyze My Resume';
+            }
+        });
+        
+        // Projects Table 'Apply' button listener (Delegated event handling)
+        projectsTableBody.addEventListener('click', async (e) => {
+            const applyButton = e.target.closest('.apply-btn');
+            if (!applyButton || applyButton.disabled) return;
+            
+            const projectDescription = applyButton.dataset.desc;
+            const projectName = applyButton.closest('tr').querySelector('td:first-child').textContent;
+            
+            applyButton.disabled = true;
+            applyButton.textContent = 'Applying...';
+            
+            try {
+                // IMPORTANT: The AI call for required skills is now done here
+                const requiredSkills = await getAiRequiredSkills(projectDescription);
+                const consultantSkills = consultantProfile.skills;
+                
+                if (!consultantSkills || consultantSkills.length === 0) {
+                    alert('Please upload and analyze your resume first to apply for a job.');
+                    showSection('resume-upload');
+                    return;
+                }
+                
+                const missingSkills = requiredSkills.filter(skill => !consultantSkills.includes(skill));
+                const matchScore = Math.round(((requiredSkills.length - missingSkills.length) / requiredSkills.length) * 100);
+                
+                if (matchScore <= 70) { 
+                    alert(`Your skills only match ${matchScore}% of the requirements. You've been redirected to training.`);
+                    
+                    const recommendations = await getAiTrainingRecommendations(missingSkills);
+                    trainingOutput.innerHTML = `
+                        <h4>Training Recommendations for "${projectName}"</h4>
+                        <p>You have a skill gap in the following areas: <strong>${missingSkills.join(', ')}</strong>.</p>
+                        <pre>${recommendations}</pre>
+                    `;
+                    
+                    showSection('training-recommendations');
+                } else {
+                    // Successful application
+                    alert(`Application successful! You are a great match for this project. Your application is now awaiting admin approval.`);
+                    
+                    // Simulate sending a pending application to the admin
+                    const pendingApplications = JSON.parse(localStorage.getItem('pendingApplications')) || [];
+                    pendingApplications.push({
+                        consultantName: consultantProfile.name,
+                        consultantEmail: consultantProfile.email,
+                        consultantSkills: consultantSkills,
+                        projectTitle: projectName,
+                        requiredSkills: requiredSkills,
+                        status: 'Pending'
+                    });
+                    localStorage.setItem('pendingApplications', JSON.stringify(pendingApplications));
+                }
+
+            } catch (error) {
+                console.error("Application failed:", error);
+                alert(`An error occurred: ${error.message}`);
+            } finally {
+                applyButton.disabled = false;
+                applyButton.textContent = 'Apply';
+            }
+        });
+
+        // Modal functionality
+        editProfileBtn.addEventListener('click', () => editProfileModal.style.display = 'block');
+        closeModalBtn.addEventListener('click', () => editProfileModal.style.display = 'none');
+        window.addEventListener('click', (e) => {
+            if (e.target == editProfileModal) {
+                editProfileModal.style.display = 'none';
+            }
+        });
+        
+        // Profile picture upload preview
+        const picInput = document.getElementById('upload-pic-input');
+        const picPreview = document.getElementById('profile-pic-preview');
+        picInput.addEventListener('change', (event) => {
+            if (event.target.files && event.target.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    picPreview.src = e.target.result;
+                    console.log("API CALL (Placeholder): POST /api/profile/picture");
+                };
+                reader.readAsDataURL(event.target.files[0]);
+            }
+        });
+        
+        // --- Logout Logic ---
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            if (confirm('Are you sure you want to logout?')) {
+                 // Clear all consultant-related data from localStorage
+                localStorage.removeItem('currentUserEmail');
+                localStorage.removeItem('consultantProfile');
+                localStorage.removeItem('consultantProjects'); // Clear assigned projects
+                localStorage.removeItem('consultantTasks'); // Clear assigned tasks
+                
+                alert('You have been logged out.');
+                window.location.href = 'index.html'; 
+            }
+        });
+        
+        // Notification Mark as Read
+        notificationList.addEventListener('click', (e) => {
+            const markReadBtn = e.target.closest('.mark-read-btn');
+            if (!markReadBtn) return;
+            const notificationId = markReadBtn.dataset.id;
+            let notifications = JSON.parse(localStorage.getItem('consultantNotifications')) || [];
+            
+            notifications = notifications.map(n => {
+                if (n.id == notificationId) {
+                    n.read = true;
+                }
+                return n;
+            });
+            localStorage.setItem('consultantNotifications', JSON.stringify(notifications));
+            populateData();
+        });
+
+        document.getElementById('download-report-btn').addEventListener('click', () => alert('API CALL: GET /api/reports/download'));
+        document.getElementById('settings-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('API CALL: POST /api/settings/save with form data');
+        });
+        document.getElementById('edit-profile-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert('API CALL: POST /api/profile/update with form data');
+            editProfileModal.style.display = 'none';
+        });
+
+        // --- Core Functions ---
+        
+        function initializeChart() {
+            const ctx = document.getElementById('skillChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'pie', // or 'bar'
+                data: {
+                    labels: ['Project Management', 'JavaScript', 'Cloud (AWS)', 'Data Analysis', 'Agile Methodologies'],
+                    datasets: [{
+                        label: 'Skill Match %',
+                        data: [30, 25, 20, 15, 10],
+                        backgroundColor: [
+                            '#4a69bd',
+                            '#1dd1a1',
+                            '#ff6b6b',
+                            '#feca57',
+                            '#54a0ff'
+                        ],
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: false,
+                            text: 'Skill Match Distribution'
+                        }
+                    }
+                }
+            });
+        }
+        
+        async function populateData() {
+            const mockProjects = [
+                { id: 1, name: 'E-commerce Platform', desc: 'Build a new online store. Required skills: React, Node.js, Agile.', skills: ['React', 'Node.js', 'Agile'], deadline: '2025-10-31', status: 'available'},
+                { id: 2, name: 'Doctor Appointment Booking System', desc: 'Develop a system for booking doctor appointments. Required skills: React, Node.js, UI/UX Design, Database Management.', skills: ['React', 'Node.js', 'UI/UX Design', 'Database Management'], deadline: '2025-11-20', status: 'available'},
+                { id: 3, name: 'Financial Analytics Dashboard', desc: 'Create a dashboard for financial data analysis. Required skills: Python, Data Science, Machine Learning.', skills: ['Python', 'Data Science', 'Machine Learning'], deadline: '2025-12-15', status: 'available'},
+                { id: 4, name: 'Mobile App UI/UX', desc: 'Design the new mobile app. Required skills: Figma, UX, Research.', skills: ['Figma', 'UX', 'Research'], deadline: '2025-08-30', status: 'available'},
+            ];
+            
+            renderProjects(mockProjects);
+            
+            // --- Notification rendering logic ---
+            const consultantNotifications = JSON.parse(localStorage.getItem('consultantNotifications')) || {};
+            const userNotifications = consultantNotifications[consultantProfile.email] || [];
+            const notificationList = document.getElementById('notification-list');
+            notificationList.innerHTML = '';
+            
+            if (userNotifications.length > 0) {
+                userNotifications.forEach(n => {
+                    const item = `<li class="${n.read ? '' : 'unread'}">
+                        <span>${n.msg}</span>
+                        ${!n.read ? `<button class="mark-read-btn" data-id="${n.id}">Mark as Read</button>` : ''}
+                    </li>`;
+                    notificationList.innerHTML += item;
+                });
+            } else {
+                 notificationList.innerHTML = `<li><span>No new notifications.</span></li>`;
+            }
+            
+            // --- Task Tracker rendering logic ---
+            const consultantTasks = JSON.parse(localStorage.getItem('consultantTasks')) || {};
+            const taskTrackerBody = document.getElementById('task-tracker-body');
+            taskTrackerBody.innerHTML = '';
+
+            const tasksForUser = consultantTasks[consultantProfile.email] || [];
+            if (tasksForUser.length > 0) {
+                tasksForUser.forEach(t => {
+                    const row = `<tr><td>${t.name}</td><td>N/A</td><td><select><option>${t.status}</option></select></td></tr>`;
+                    taskTrackerBody.innerHTML += row;
+                });
+            } else {
+                taskTrackerBody.innerHTML = `<tr><td colspan="3" style="text-align:center;">You have no tasks assigned yet.</td></tr>`;
+            }
+            
+            // --- My Current Projects rendering logic ---
+            const assignedProjects = JSON.parse(localStorage.getItem('consultantProjects')) || {};
+            const projectsForUser = assignedProjects[consultantProfile.email] || [];
+            const currentProjectsList = document.getElementById('current-projects-list');
+            currentProjectsList.innerHTML = '';
+            
+            if(projectsForUser.length > 0) {
+                projectsForUser.forEach(p => {
+                    currentProjectsList.innerHTML += `<div class="card">${p.projectTitle} - Status: ${p.status}</div>`;
+                });
+            } else {
+                currentProjectsList.innerHTML = `<div class="card">No projects assigned yet.</div>`;
+            }
+            
+            const mockReports = [
+                { name: 'Old CRM System', date: '2025-05-20', rate: '98%'},
+                { name: 'Marketing Analytics Dashboard', date: '2025-03-10', rate: '100%'},
+            ];
+            const reportsHistoryBody = document.getElementById('reports-history-body');
+            reportsHistoryBody.innerHTML = '';
+            mockReports.forEach(r => {
+                 const row = `<tr><td>${r.name}</td><td>${r.date}</td><td>${r.rate}</td></tr>`;
+                reportsHistoryBody.innerHTML += row;
+            });
+
+        }
+        
+        function renderProjects(projects) {
+            projectsTableBody.innerHTML = '';
+            // Defensive check to ensure projects is an array
+            if (!projects || !Array.isArray(projects)) {
+                console.error("Projects data is not an array. Cannot render.");
+                return;
+            }
+
+            projects.forEach(p => {
+                const row = `<tr>
+                    <td>${p.name}</td>
+                    <td>${p.desc.split('Required skills:')[0].trim()}</td>
+                    <td>${p.skills.map(s => `<span class="tag">${s}</span>`).join(' ')}</td>
+                    <td>${p.deadline}</td>
+                    <td>
+                        <button class="btn-secondary apply-btn" data-id="${p.id}" data-desc="${p.desc}">
+                            ${p.status === 'accepted' ? 'Accepted' : 'Apply'}
+                        </button>
+                    </td>
+                </tr>`;
+                projectsTableBody.innerHTML += row;
+            });
+        }
+    });</script>
+</body>
+</html>

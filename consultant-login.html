@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Consultant Login | Pool Consultant Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .auth-container {
+      flex-grow: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 0;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 450px;
+      border-radius: 1rem;
+      overflow: hidden;
+      animation: fadeIn 0.5s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .form-control:focus {
+        border-color: #8e44ad;
+        box-shadow: 0 0 0 0.25rem rgba(142, 68, 173, 0.25);
+    }
+    .form-floating > label {
+        color: #6c757d;
+    }
+    .btn-auth {
+        background-color: #2a2f30;
+        border-color: #2a2f30;
+        color: white;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    .btn-auth:hover {
+        background-color: #4a5254;
+        transform: translateY(-2px);
+    }
+    .switch-form-link {
+        color: #8e44ad;
+        font-weight: 500;
+        text-decoration: none;
+    }
+    .switch-form-link:hover {
+        text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-light shadow-sm">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center" href="index.html">
+        <i class="fas fa-swimming-pool fa-2x me-2 text-primary"></i>
+        <span class="fw-bold">Pool Consultant Management</span>
+      </a>
+      <a href="index.html" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-2"></i>Back to Home
+      </a>
+    </div>
+  </nav>
+
+  <div class="auth-container">
+    <div class="card shadow-lg auth-card">
+      <div class="card-body p-4 p-md-5">
+        <h4 class="card-title text-center mb-4 fw-bold" style="color:#28657a;">Consultant Login</h4>
+        <form id="consultantLoginForm" novalidate>
+          <div class="form-floating mb-3">
+            <input type="email" class="form-control" id="consultantEmail" placeholder="name@hexaware.in" required>
+            <label for="consultantEmail">Email address</label>
+            <div class="invalid-feedback">Please enter a valid Hexaware email.</div>
+          </div>
+          <div class="form-floating mb-4">
+            <input type="password" class="form-control" id="consultantPassword" placeholder="Password" required>
+            <label for="consultantPassword">Password</label>
+            <div class="invalid-feedback">Please enter your password.</div>
+          </div>
+          <div class="d-grid">
+            <button type="submit" class="btn btn-auth btn-lg">Login</button>
+          </div>
+        </form>
+        <div class="text-center mt-4">
+            <p class="mb-0">Don't have an account? <a href="consultant-signup.html" class="switch-form-link">Sign Up</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    document.getElementById('consultantLoginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      var form = e.target;
+      var email = document.getElementById('consultantEmail').value;
+      var password = document.getElementById('consultantPassword').value;
+      
+      const users = JSON.parse(localStorage.getItem('consultantUsers')) || {};
+
+      // In a real app, this would be a backend check
+      if (users[email] && users[email].password === password) {
+          localStorage.setItem('currentUserEmail', email);
+          window.location.href = 'consultant-dashboard.html';
+      } else {
+          alert('Invalid email or password.');
+      }
+    });
+  </script>
+</body>
+</html>
